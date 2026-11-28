@@ -10,8 +10,19 @@ except ImportError:
     analyse_speakers = None
 
 
-def required_env(name: str) -> str:
+def setting(name: str, default: str = "") -> str:
     value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    try:
+        value = str(st.secrets.get(name, default)).strip()
+    except Exception:
+        value = default
+    return value
+
+
+def required_env(name: str) -> str:
+    value = setting(name)
     if not value:
         raise RuntimeError(f"Required environment setting is missing: {name}")
     return value
@@ -37,16 +48,16 @@ try:
     UPLOAD_ENDPOINT = "/api/v1/recordings"  # Backend API route contract.
     MAX_UPLOAD_MB = positive_int_env("MAX_UPLOAD_SIZE_MB")
     # Optional settings inherit safe values from the existing upload configuration.
-    MAX_TRANSCRIPT_MB = int(os.environ.get("MAX_TRANSCRIPT_SIZE_MB", str(MAX_UPLOAD_MB)))
-    UPLOAD_TIMEOUT_SECONDS = float(os.environ.get("UPLOAD_TIMEOUT_SECONDS", "1800"))
-    CONNECT_TIMEOUT_SECONDS = float(os.environ.get("CONNECT_TIMEOUT_SECONDS", "30"))
+    MAX_TRANSCRIPT_MB = int(setting("MAX_TRANSCRIPT_SIZE_MB", str(MAX_UPLOAD_MB)))
+    UPLOAD_TIMEOUT_SECONDS = float(setting("UPLOAD_TIMEOUT_SECONDS", "1800"))
+    CONNECT_TIMEOUT_SECONDS = float(setting("CONNECT_TIMEOUT_SECONDS", "30"))
     VIDEO_EXTENSIONS = [
         item.strip().lower().lstrip(".")
-        for item in os.environ.get("VIDEO_FILE_EXTENSIONS", "mp4,mov,avi,mkv,webm").split(",")
+        for item in setting("VIDEO_FILE_EXTENSIONS", "mp4,mov,avi,mkv,webm").split(",")
         if item.strip()
     ]
-    TRANSCRIPT_EXTENSION = os.environ.get("TRANSCRIPT_FILE_EXTENSION", "vtt").lower().lstrip(".")
-    PAGE_ICON = os.environ.get("CLASSLENS_PAGE_ICON", "🎓")
+    TRANSCRIPT_EXTENSION = setting("TRANSCRIPT_FILE_EXTENSION", "vtt").lower().lstrip(".")
+    PAGE_ICON = setting("CLASSLENS_PAGE_ICON", "🎓")
 except (RuntimeError, ValueError) as exc:
     st.error(f"Application configuration error: {exc}")
     st.stop()
